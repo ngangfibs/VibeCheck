@@ -1,0 +1,273 @@
+Title:
+Build a Modular Data Breach Search Application (ClarityCheck-like)
+
+Description:
+Create a web application that allows users to check if their data (email, username, phone number) has been leaked in online breaches. The system should feature a clean, responsive front-end, a secure back-end with modular abstractions, and clear separation of concerns for easy debugging and scaling.
+
+Objective:
+Build a modular web application where users can search if their data (email, username, phone) has appeared in known breaches.
+
+✅ Functional Requirements
+
+Front-End (Basic Website)
+
+A landing page with a navigation bar (Home, Search, About, Contact).
+
+Search form where users enter email/username/phone.
+
+Results page displaying:
+
+Breach status (Safe / Compromised).
+
+Breach details (platform, year, data type leaked).
+
+Minimal, modern UI (HTML, CSS, JavaScript or React).
+
+Back-End
+
+API layer to handle search queries.
+
+Service layer to query breach databases (local DB or integration with APIs like Have I Been Pwned).
+
+Response formatter to abstract raw data into user-friendly results.
+
+Logging & error handling system for debugging.
+
+Database
+
+Store known breaches and user queries (for statistics & analytics).
+
+Abstraction layer for DB queries.
+
+Security
+
+Input validation & sanitization.
+
+Rate limiting to avoid abuse.
+
+HTTPS support.
+
+✅ Technical Architecture (Abstraction-Oriented)
+
+Modules & Responsibilities:
+
+FrontendUI
+
+Renders search page, navigation bar, and result cards.
+
+SearchController
+
+Accepts user queries (email/username/phone).
+
+Validates input.
+
+Calls BreachService.
+
+BreachService
+
+Handles business logic.
+
+Communicates with external APIs (e.g., HaveIBeenPwned) or internal DB.
+
+Returns standardized result objects.
+
+ResultFormatter
+
+Converts raw breach data into human-readable summaries.
+
+DatabaseManager
+
+Handles breach records storage and retrieval.
+
+Abstracts SQL/NoSQL queries.
+
+Logger
+
+Centralized error/debug log management.
+
+✅ Sample Code Structure
+# backend/app.py
+from flask import Flask, request, jsonify
+from controllers.search_controller import SearchController
+
+app = Flask(__name__)
+search_controller = SearchController()
+
+@app.route("/search", methods=["POST"])
+def search():
+    query = request.json.get("query")
+    return jsonify(search_controller.handle_search(query))
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+# backend/controllers/search_controller.py
+from services.breach_service import BreachService
+from utils.result_formatter import ResultFormatter
+from utils.logger import Logger
+
+class SearchController:
+    def __init__(self):
+        self.breach_service = BreachService()
+        self.formatter = ResultFormatter()
+        self.logger = Logger()
+
+    def handle_search(self, query: str):
+        try:
+            results = self.breach_service.check_breach(query)
+            return self.formatter.format(results)
+        except Exception as e:
+            self.logger.log_error(str(e))
+            return {"status": "error", "message": "An error occurred"}
+
+# backend/services/breach_service.py
+import requests
+
+class BreachService:
+    def check_breach(self, query: str):
+        # Example external API call
+        url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{query}"
+        headers = {"hibp-api-key": "YOUR_API_KEY"}
+        response = requests.get(url, headers=headers)
+
+        if response.status_code == 200:
+            return response.json()
+        return {"status": "safe"}
+
+<!-- frontend/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ClarityCheck Clone</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/search">Search</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+  </nav>
+
+  <section class="search-box">
+    <h1>Check if your data was leaked</h1>
+    <input type="text" id="query" placeholder="Enter email/username" />
+    <button onclick="searchData()">Search</button>
+    <div id="results"></div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
+✅ Development Notes
+
+Use Flask (Python) or Express (Node.js) for back-end.
+
+Use React or vanilla JS for front-end.
+
+Keep each module independent & testable.
+
+Prioritize readability and maintainability over speed.
+
+✅ Core Features
+
+Landing Page with navigation (Home, Search, About, Contact).
+
+Search Functionality to check leaks via email/username/phone.
+
+Results Display showing:
+
+Breach status (Safe / Compromised).
+
+Breach details (platform, year, leaked data type).
+
+API Layer that queries breach data sources.
+
+Database to store breaches and user queries.
+
+Logging & Error Handling for debugging.
+
+✅ System Architecture
+Front-End
+
+Tech: React (or HTML/JS/CSS).
+
+Components:
+
+Navbar – Navigation links.
+
+SearchForm – Input field + button.
+
+ResultsCard – Breach details or "Safe" message.
+
+Back-End
+
+Tech: Flask (Python) or Express (Node.js).
+
+Layers:
+
+Controller: Routes requests.
+
+Service: Business logic + external API calls.
+
+Formatter: Converts raw breach data → readable results.
+
+DatabaseManager: Handles queries.
+
+Logger: Manages logs.
+
+Database
+
+Use PostgreSQL or MongoDB.
+
+Tables/Collections:
+
+breaches (id, source, year, leaked_fields).
+
+queries (id, user_input, timestamp, result).
+
+✅ API Routes
+
+POST /search – Accepts {query: "user@email.com"} → returns breach details.
+
+GET /breaches – Returns list of known breaches.
+
+GET /stats – Returns query statistics.
+
+✅ Security
+
+Input validation & sanitization.
+
+HTTPS for all routes.
+
+API rate limiting to prevent abuse.
+
+Do not store raw user credentials.
+
+✅ Testing
+
+Unit Tests: Controller, Service, Formatter.
+
+Integration Tests: API endpoints with mock data.
+
+UI Tests: Form validation, results rendering.
+
+✅ Deployment
+
+Containerize with Docker.
+
+Deploy back-end on AWS/GCP/Azure.
+
+Host front-end via Netlify/Vercel.
+
+CI/CD with GitHub Actions.
+
+✅ Stretch Features
+
+User accounts to save search history.
+
+Notifications when new breaches affect a searched account.
+
+Dark mode toggle on front-end.
